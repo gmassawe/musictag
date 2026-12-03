@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.musictag.MusicTag</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>MusicTag</name>
+  <summary>Modern native audio metadata editor built in Rust</summary>
+
+  <description>
+    <p>
+      MusicTag is a fast, clean-room native desktop audio metadata editor written
+      in Rust. It edits tags and embedded album artwork safely across MP3, MP2,
+      FLAC, Ogg Vorbis, Opus, Speex, MP4/M4A, WAV, AIFF, WavPack, and ADTS AAC
+      without corrupting audio payloads or stripping unknown metadata fields.
+    </p>
+    <p>Key features:</p>
+    <ul>
+      <li>Atomic sibling-temp writes with external-modification conflict detection</li>
+      <li>Multi-file batch editing, transactional undo/redo, and before/after diff previews</li>
+      <li>Bidirectional pattern engine supporting both legacy %a/%t and readable {artist}/{title} templates</li>
+      <li>Conflict-checked batch file and directory renaming with case-only rename safety</li>
+      <li>Fast indexed library search, quick filters, CSV/JSON import-export, and a companion CLI</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">dev.musictag.MusicTag.desktop</launchable>
+
+  <url type="homepage">https://musictag.dev</url>
+  <url type="bugtracker">https://github.com/gmassawe/musictag/issues</url>
+
+  <developer id="dev.musictag">
+    <name>George Massawe</name>
+  </developer>
+
+  <provides>
+    <binary>musictag-gui</binary>
+    <binary>musictag</binary>
+  </provides>
+
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>AudioVideoEditing</category>
+  </categories>
+
+  <keywords>
+    <keyword>audio</keyword>
+    <keyword>music</keyword>
+    <keyword>metadata</keyword>
+    <keyword>tags</keyword>
+    <keyword>id3</keyword>
+    <keyword>flac</keyword>
+  </keywords>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.1.0" date="2026-11-28">
+      <description>
+        <p>Initial v0.1.0 release with native Iced desktop GUI, 11-format Lofty metadata engine, pattern/rename tools, CSV/JSON exchange, optional MusicBrainz/Cover Art Archive/AcoustID providers, and companion CLI.</p>
+      </description>
+    </release>
+  </releases>
+</component>

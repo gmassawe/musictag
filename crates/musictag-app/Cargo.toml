@@ -1,0 +1,33 @@
+[package]
+name = "musictag-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+description = "GUI-independent application workflows, batch processing, undo/redo, and config for MusicTag"
+
+[lints]
+workspace = true
+
+[dependencies]
+csv.workspace = true
+directories.workspace = true
+musictag-core.workspace = true
+musictag-filesystem.workspace = true
+musictag-metadata.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+tempfile.workspace = true
+
+[[bench]]
+name = "library_benchmarks"
+harness = false

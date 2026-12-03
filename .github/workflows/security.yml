@@ -1,0 +1,77 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly supply-chain vulnerability check (Mondays 06:00 UTC)
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-and-boundaries:
+    name: Static Security & Crate Boundaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run static security and crate boundary checks
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          root = pathlib.Path(".")
+          errors = []
+
+          if 'unsafe_code = "forbid"' not in (root / "Cargo.toml").read_text(encoding="utf-8"):
+              errors.append('Cargo.toml missing unsafe_code = "forbid"')
+
+          unsafe_re = re.compile(r"\bunsafe\s*(\{|fn\b|impl\b|trait\b|extern\b)|allow\s*\([^)]*unsafe_code")
+          for rs in sorted((root / "crates").rglob("*.rs")):
+              for i, line in enumerate(rs.read_text(encoding="utf-8").splitlines(), 1):
+                  if not line.lstrip().startswith("//") and unsafe_re.search(line):
+                      errors.append(f"{rs}:{i}: forbidden unsafe usage")
+
+          core_toml = (root / "crates/musictag-core/Cargo.toml").read_text(encoding="utf-8")
+          for dep in ("iced", "lofty", "reqwest", "rusqlite", "jwalk", "rodio", "tokio", "walkdir"):
+              if re.search(rf"(?m)^\s*{re.escape(dep)}\b", core_toml):
+                  errors.append(f"crates/musictag-core/Cargo.toml: forbidden dep `{dep}`")
+
+          for ui in ("musictag-gui", "musictag-cli"):
+              if re.search(r"(?m)^\s*lofty\b", (root / "crates" / ui / "Cargo.toml").read_text(encoding="utf-8")):
+                  errors.append(f"crates/{ui}/Cargo.toml: direct lofty dependency")
+
+          state_rs = (root / "crates/musictag-gui/src/state.rs").read_text(encoding="utf-8")
+          if 'starts_with("https://")' not in state_rs:
+              errors.append('crates/musictag-gui/src/state.rs: missing https:// URL guard')
+
+          for sh in sorted((root / "packaging").rglob("*.sh")):
+              text = sh.read_text(encoding="utf-8")
+              if "set -euo pipefail" not in text:
+                  errors.append(f"{sh}: missing set -euo pipefail")
+
+          if errors:
+              for e in errors:
+                  print(f"FAIL: {e}", file=sys.stderr)
+              sys.exit(1)
+          print("OK: static security and crate boundary checks passed.")
+          PY
+
+  rustsec-audit:
+    name: RustSec Vulnerability Audit (cargo-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run cargo-audit
+        uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,217 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build ${{ matrix.os_name }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            os_name: Linux
+            arch: x86_64
+            target: x86_64-unknown-linux-gnu
+            deb_arch: amd64
+            archive: tar.gz
+
+          - runner: ubuntu-24.04-arm
+            os_name: Linux
+            arch: arm64
+            target: aarch64-unknown-linux-gnu
+            deb_arch: arm64
+            archive: tar.gz
+
+          - runner: macos-latest
+            os_name: Darwin
+            arch: arm64
+            target: aarch64-apple-darwin
+            archive: tar.gz
+
+          - runner: macos-latest
+            os_name: Darwin
+            arch: x86_64
+            target: x86_64-apple-darwin
+            archive: tar.gz
+
+          - runner: windows-latest
+            os_name: Windows
+            arch: x86_64
+            target: x86_64-pc-windows-msvc
+            archive: zip
+
+          - runner: windows-11-arm
+            os_name: Windows
+            arch: arm64
+            target: aarch64-pc-windows-msvc
+            archive: zip
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.tag }}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+
+      - name: Install Linux audio development headers
+        if: matrix.os_name == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev pkg-config
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+
+      - name: Build release binaries
+        run: cargo build --workspace --release --target ${{ matrix.target }}
+
+      - name: Package Linux archive and Debian .deb
+        if: matrix.os_name == 'Linux'
+        shell: bash
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          BIN_DIR="target/${{ matrix.target }}/release"
+          STAGE="dist/musictag_${VERSION}_${{ matrix.os_name }}_${{ matrix.arch }}"
+          mkdir -p "${STAGE}" dist/assets
+
+          cp "${BIN_DIR}/musictag-gui" "${BIN_DIR}/musictag" "${STAGE}/"
+          cp README.md LICENSE "${STAGE}/"
+          cp assets/icons/musictag.svg assets/icons/musictag-256.png "${STAGE}/"
+          cp packaging/linux/dev.musictag.MusicTag.desktop "${STAGE}/"
+          cp packaging/linux/install.sh packaging/linux/uninstall.sh "${STAGE}/"
+          chmod +x "${STAGE}/install.sh" "${STAGE}/uninstall.sh"
+
+          tar -C dist -czf "dist/assets/musictag_${VERSION}_${{ matrix.os_name }}_${{ matrix.arch }}.tar.gz" \
+            "musictag_${VERSION}_${{ matrix.os_name }}_${{ matrix.arch }}"
+
+          # Stage release binaries in target/release for build-deb.sh
+          mkdir -p target/release
+          cp "${BIN_DIR}/musictag-gui" "${BIN_DIR}/musictag" target/release/
+          VERSION="${VERSION}" ARCH="${{ matrix.deb_arch }}" OUT_DIR="dist/assets" \
+            bash packaging/linux/build-deb.sh
+
+      - name: Package macOS .app bundle and archive
+        if: matrix.os_name == 'Darwin'
+        shell: bash
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          BIN_DIR="target/${{ matrix.target }}/release"
+          STAGE="dist/musictag_${VERSION}_${{ matrix.os_name }}_${{ matrix.arch }}"
+          APP_DIR="${STAGE}/MusicTag.app/Contents"
+          mkdir -p "${APP_DIR}/MacOS" "${APP_DIR}/Resources" dist/assets
+
+          cp "${BIN_DIR}/musictag-gui" "${APP_DIR}/MacOS/musictag-gui"
+          cp "${BIN_DIR}/musictag" "${STAGE}/musictag"
+          cp packaging/macos/install.sh packaging/macos/uninstall.sh "${STAGE}/"
+          chmod +x "${STAGE}/install.sh" "${STAGE}/uninstall.sh"
+          cp README.md LICENSE "${STAGE}/"
+
+          # Generate a native macOS .icns app icon from musictag-256.png
+          ICONSET="dist/MusicTag.iconset"
+          mkdir -p "${ICONSET}"
+          for size in 16 32 128 256; do
+            sips -z "${size}" "${size}" assets/icons/musictag-256.png --out "${ICONSET}/icon_${size}x${size}.png" >/dev/null
+          done
+          cp "${ICONSET}/icon_32x32.png" "${ICONSET}/icon_16x16@2x.png"
+          cp "${ICONSET}/icon_256x256.png" "${ICONSET}/icon_128x128@2x.png"
+          iconutil -c icns "${ICONSET}" -o "${APP_DIR}/Resources/MusicTag.icns" || cp assets/icons/musictag-256.png "${APP_DIR}/Resources/MusicTag.png"
+
+          cat > "${APP_DIR}/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>MusicTag</string>
+            <key>CFBundleDisplayName</key><string>MusicTag</string>
+            <key>CFBundleIdentifier</key><string>dev.musictag.MusicTag</string>
+            <key>CFBundleVersion</key><string>${VERSION}</string>
+            <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+            <key>CFBundleExecutable</key><string>musictag-gui</string>
+            <key>CFBundleIconFile</key><string>MusicTag</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          EOF
+
+          tar -C dist -czf "dist/assets/musictag_${VERSION}_${{ matrix.os_name }}_${{ matrix.arch }}.tar.gz" \
+            "musictag_${VERSION}_${{ matrix.os_name }}_${{ matrix.arch }}"
+
+      - name: Package Windows .zip archive
+        if: matrix.os_name == 'Windows'
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $binDir = "target\${{ matrix.target }}\release"
+          $name = "musictag_${version}_${{ matrix.os_name }}_${{ matrix.arch }}"
+          $stage = "dist\$name"
+          New-Item -ItemType Directory -Force -Path $stage, "dist\assets" | Out-Null
+
+          Copy-Item "$binDir\musictag-gui.exe", "$binDir\musictag.exe" $stage
+          Copy-Item "packaging\windows\install.ps1", "packaging\windows\uninstall.ps1" $stage
+          Copy-Item "README.md", "LICENSE" $stage
+
+          Compress-Archive -Path "$stage\*" -DestinationPath "dist\assets\$name.zip" -Force
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.os_name }}-${{ matrix.arch }}
+          path: dist/assets/*
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        working-directory: artifacts
+        run: |
+          sha256sum * > checksums.txt
+          cat checksums.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          name: MusicTag ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: artifacts/*

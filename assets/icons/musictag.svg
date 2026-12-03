@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="MusicTag">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#1D1D1D" stroke="#3D3D3D" stroke-width="2"/>
+  <g transform="rotate(-45 128 128)">
+    <path d="M 56 76 L 164 76 Q 174 76 181 83 L 210 112 Q 219 121 219 128 Q 219 135 210 144 L 181 173 Q 174 180 164 180 L 56 180 Q 40 180 40 164 L 40 92 Q 40 76 56 76 Z" fill="#E95420"/>
+    <circle cx="178" cy="128" r="12" fill="#1D1D1D"/>
+    <rect x="59" y="117" width="8" height="22" rx="4" fill="#FFFFFF"/>
+    <rect x="73" y="102" width="8" height="52" rx="4" fill="#FFFFFF"/>
+    <rect x="87" y="111" width="8" height="34" rx="4" fill="#FFFFFF"/>
+    <rect x="101" y="92" width="8" height="72" rx="4" fill="#FFFFFF"/>
+    <rect x="115" y="106" width="8" height="44" rx="4" fill="#FFFFFF"/>
+    <rect x="129" y="99" width="8" height="58" rx="4" fill="#FFFFFF"/>
+    <rect x="143" y="116" width="8" height="24" rx="4" fill="#FFFFFF"/>
+  </g>
+</svg>

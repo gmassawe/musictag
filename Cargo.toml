@@ -1,0 +1,75 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/musictag-core",
+    "crates/musictag-metadata",
+    "crates/musictag-filesystem",
+    "crates/musictag-providers",
+    "crates/musictag-app",
+    "crates/musictag-gui",
+    "crates/musictag-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+authors = ["George Massawe"]
+license = "MIT"
+homepage = "https://musictag.dev"
+repository = "https://github.com/gmassawe/musictag"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "warn"
+panic = "deny"
+todo = "warn"
+unimplemented = "deny"
+# Pragmatic pedantic allows for idiomatic domain & UI code
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+doc_markdown = "allow"
+
+[workspace.dependencies]
+musictag-core = { path = "crates/musictag-core" }
+musictag-metadata = { path = "crates/musictag-metadata" }
+musictag-filesystem = { path = "crates/musictag-filesystem" }
+musictag-providers = { path = "crates/musictag-providers" }
+musictag-app = { path = "crates/musictag-app" }
+
+# Core, metadata, filesystem, providers, app, GUI & CLI dependencies
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+regex = "1.11"
+tracing = "0.1"
+lofty = "0.25"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp"] }
+tempfile = "3.15"
+jwalk = "0.8"
+rayon = "1.10"
+rusqlite = { version = "0.32", features = ["bundled"] }
+toml = "0.8"
+csv = "1.3"
+directories = "6.0"
+iced = { version = "0.14", features = ["tokio", "image", "advanced"] }
+rfd = "0.17"
+rodio = { version = "0.20", default-features = false, features = ["symphonia-all"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+anyhow = "1.0"
+clap = { version = "4.5", features = ["derive"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+
+# Dev / test dependencies
+criterion = "0.5"
+proptest = "1.6"
+sha2 = "0.10"

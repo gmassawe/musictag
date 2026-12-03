@@ -1,0 +1,30 @@
+[package]
+name = "musictag-filesystem"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+description = "Directory scanning, filename patterns, and safe renaming engine for MusicTag"
+
+[lints]
+workspace = true
+
+[dependencies]
+jwalk.workspace = true
+musictag-core.workspace = true
+rayon.workspace = true
+regex.workspace = true
+serde.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+proptest.workspace = true
+tempfile.workspace = true
+
+[[bench]]
+name = "pattern_renamer_benchmarks"
+harness = false

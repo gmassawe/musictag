@@ -1,0 +1,21 @@
+[package]
+name = "musictag-providers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+description = "Optional online metadata providers (Shazam, MusicBrainz, Cover Art Archive, AcoustID) for MusicTag"
+
+[lints]
+workspace = true
+
+[dependencies]
+musictag-core.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true

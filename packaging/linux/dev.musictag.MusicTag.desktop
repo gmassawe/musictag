@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=MusicTag
+GenericName=Audio Metadata Editor
+Comment=View and edit audio file tags, embedded artwork, and filenames safely
+Exec=musictag-gui %F
+Icon=dev.musictag.MusicTag
+Terminal=false
+Categories=AudioVideo;Audio;AudioVideoEditing;
+Keywords=audio;music;tag;metadata;id3;flac;mp3;vorbis;opus;artwork;rename;
+MimeType=audio/mpeg;audio/flac;audio/ogg;audio/opus;audio/mp4;audio/x-m4a;audio/x-wav;audio/x-aiff;audio/x-wavpack;audio/aac;inode/directory;
+StartupNotify=true
+StartupWMClass=dev.musictag.MusicTag

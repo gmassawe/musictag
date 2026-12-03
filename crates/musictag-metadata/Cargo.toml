@@ -1,0 +1,23 @@
+[package]
+name = "musictag-metadata"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+description = "Audio metadata reading, safe atomic writing, and artwork engine for MusicTag"
+
+[lints]
+workspace = true
+
+[dependencies]
+image.workspace = true
+lofty.workspace = true
+musictag-core.workspace = true
+tempfile.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+sha2.workspace = true
