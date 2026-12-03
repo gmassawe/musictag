@@ -22,6 +22,24 @@ use musictag_metadata::LoftyMetadataEngine;
 use sha2::{Digest, Sha256};
 use tempfile::tempdir;
 
+/// Returns the output of `ffmpeg -hide_banner -encoders` so tests can pick
+/// built-in fallbacks when a platform's `ffmpeg` build omits external libraries
+/// (for example Homebrew's default macOS `ffmpeg` omitting `libvorbis`/`libspeex`).
+fn ffmpeg_encoders() -> String {
+    let output = Command::new("ffmpeg")
+        .args(["-hide_banner", "-encoders"])
+        .output()
+        .expect("ffmpeg must be installed to query available encoders");
+    assert!(output.status.success(), "ffmpeg -encoders failed");
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+fn has_ffmpeg_encoder(encoders: &str, name: &str) -> bool {
+    encoders
+        .lines()
+        .any(|line| line.split_whitespace().nth(1) == Some(name))
+}
+
 /// Generates a short synthetic 0.25-second 440Hz sine-wave audio file via `ffmpeg`.
 fn generate_fixture(dir: &Path, filename: &str, codec_args: &[&str]) -> PathBuf {
     let out = dir.join(filename);
@@ -149,9 +167,21 @@ fn rich_metadata() -> TrackMetadata {
 fn round_trip_and_audio_payload_integrity_across_formats() {
     let engine = LoftyMetadataEngine::new();
     let dir = tempdir().expect("tempdir");
+    let encoders = ffmpeg_encoders();
+
+    let vorbis_args: &[&str] = if has_ffmpeg_encoder(&encoders, "libvorbis") {
+        &["-c:a", "libvorbis"]
+    } else {
+        &["-c:a", "vorbis", "-strict", "-2"]
+    };
+    let opus_args: &[&str] = if has_ffmpeg_encoder(&encoders, "libopus") {
+        &["-ar", "48000", "-c:a", "libopus"]
+    } else {
+        &["-ar", "48000", "-c:a", "opus", "-strict", "-2"]
+    };
 
     // Columns: (filename, ffmpeg args, expected format, supports_artwork, supports_bpm)
-    let cases: &[(&str, &[&str], AudioFormat, bool, bool)] = &[
+    let mut cases: Vec<(&str, &[&str], AudioFormat, bool, bool)> = vec![
         (
             "sample.mp3",
             &["-c:a", "libmp3lame"],
@@ -169,18 +199,12 @@ fn round_trip_and_audio_payload_integrity_across_formats() {
         ),
         (
             "sample.ogg",
-            &["-c:a", "libvorbis"],
+            vorbis_args,
             AudioFormat::OggVorbis,
             true,
             true,
         ),
-        (
-            "sample.opus",
-            &["-ar", "48000", "-c:a", "libopus"],
-            AudioFormat::Opus,
-            true,
-            true,
-        ),
+        ("sample.opus", opus_args, AudioFormat::Opus, true, true),
         ("sample.m4a", &["-c:a", "aac"], AudioFormat::Mp4, true, true),
         (
             "sample.wav",
@@ -210,18 +234,23 @@ fn round_trip_and_audio_payload_integrity_across_formats() {
             true,
             true,
         ),
-        (
+    ];
+
+    if has_ffmpeg_encoder(&encoders, "libspeex") {
+        cases.push((
             "sample.spx",
             &["-ar", "16000", "-ac", "1", "-c:a", "libspeex"],
             AudioFormat::Speex,
             true,
             true,
-        ),
-    ];
+        ));
+    } else {
+        eprintln!("Skipping sample.spx round-trip: ffmpeg build lacks libspeex encoder");
+    }
 
     let target_meta = rich_metadata();
 
-    for &(filename, codec_args, expected_format, check_art, check_bpm) in cases {
+    for &(filename, codec_args, expected_format, check_art, check_bpm) in &cases {
         let path = generate_fixture(dir.path(), filename, codec_args);
         assert_eq!(
             engine.probe_format(&path).expect("probe format"),
