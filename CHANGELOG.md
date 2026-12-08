@@ -6,6 +6,13 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Security
+- Upgraded `serde_json` to `1.0.157` to patch `RUSTSEC-2026-0649`, `RUSTSEC-2026-0650`, and the `Map<bool, ...>` UTF-8 error handling advisory.
+
+### Fixed
+- Updated `musictag-metadata` round-trip integration tests to fall back to FFmpeg's built-in `vorbis` and `opus` encoders (and skip `sample.spx` when `libspeex` is absent) so tests pass on macOS Homebrew FFmpeg builds.
+- Fixed `.github/workflows/ci.yml` duplicate checkout configuration and added `ffmpeg` setup on Linux, macOS, and Windows runners.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added
